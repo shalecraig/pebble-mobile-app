@@ -114,6 +114,12 @@ class NotificationApi(
         }
     }
 
+    override fun updateNotificationAppFilterPattern(packageName: String, filterPattern: String?) {
+        libPebbleCoroutineScope.launch {
+            notificationAppDao.updateAppFilterPattern(packageName, filterPattern)
+        }
+    }
+
     override suspend fun getAppIcon(packageName: String): ImageBitmap? {
         return withContext(Dispatchers.IO) {
             iconFor(packageName, appContext)
