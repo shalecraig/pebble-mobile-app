@@ -224,6 +224,7 @@ interface NotificationApps {
         channelId: String,
         muteState: MuteState,
     )
+    fun updateNotificationAppFilterPattern(packageName: String, filterPattern: String?)
 
     /** Will only return a value on Android */
     suspend fun getAppIcon(packageName: String): ImageBitmap?

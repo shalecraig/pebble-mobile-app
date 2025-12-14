@@ -58,6 +58,19 @@ interface NotificationAppRealDao : NotificationAppItemDao {
     }
 
     @Transaction
+    suspend fun updateAppFilterPattern(packageName: String, filterPattern: String?) {
+        val existing = getEntry(packageName)
+        if (existing == null) {
+            logger.e("updateAppFilterPattern: no record to update!")
+            return
+        }
+        insertOrReplace(existing.copy(
+            filterPattern = filterPattern,
+            stateUpdated = Clock.System.now().asMillisecond(),
+        ))
+    }
+
+    @Transaction
     suspend fun updateAppMuteState(packageName: String, muteState: MuteState) {
         val existing = getEntry(packageName)
         if (existing == null) {

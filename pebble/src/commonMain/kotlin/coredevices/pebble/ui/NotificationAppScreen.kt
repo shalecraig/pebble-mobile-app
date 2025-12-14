@@ -23,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -147,6 +149,15 @@ fun NotificationAppScreen(
                             vibePatternName = appWrapper.app.vibePatternName,
                             colorName = appWrapper.app.colorName,
                             iconCode = icon?.code,
+                        )
+                    },
+                )
+                FilterPatternField(
+                    currentPattern = appWrapper.app.filterPattern,
+                    onPatternChange = { pattern ->
+                        notificationApps.updateNotificationAppFilterPattern(
+                            packageName = appWrapper.app.packageName,
+                            filterPattern = pattern,
                         )
                     },
                 )
@@ -282,6 +293,34 @@ private fun ChannelCard(
                 )
             }
         }
+    )
+}
+
+@Composable
+private fun FilterPatternField(
+    currentPattern: String?,
+    onPatternChange: (String?) -> Unit,
+) {
+    var textValue by remember { mutableStateOf(currentPattern ?: "") }
+
+    LaunchedEffect(currentPattern) {
+        textValue = currentPattern ?: ""
+    }
+
+    ListItem(
+        headlineContent = {
+            OutlinedTextField(
+                value = textValue,
+                onValueChange = { newValue ->
+                    textValue = newValue
+                    onPatternChange(newValue.ifBlank { null })
+                },
+                label = { Text("Filter notifications containing...") },
+                placeholder = { Text("e.g. typing") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
     )
 }
 

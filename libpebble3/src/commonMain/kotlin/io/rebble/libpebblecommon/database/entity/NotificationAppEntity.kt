@@ -51,6 +51,8 @@ data class NotificationAppItem(
     val colorName: String?,
     @ColumnInfo(defaultValue = "null")
     val iconCode: String?,
+    @ColumnInfo(defaultValue = "null")
+    val filterPattern: String?,
 ) : BlobDbItem {
     override fun key(): UByteArray =
         SFixedString(StructMapper(), packageName.length, packageName).toBytes()
@@ -58,21 +60,27 @@ data class NotificationAppItem(
     override fun value(platform: WatchType, capabilities: Set<ProtocolCapsFlag>): UByteArray? {
         val m = StructMapper()
         val entity = NotificationAppBlobItem(
-            attributes = listOf(
-                Attribute(
+            attributes = buildList {
+                add(Attribute(
                     TimelineAttribute.AppName.id,
                     SFixedString(m, name.length, name).toBytes()
-                ),
-                Attribute(TimelineAttribute.MuteDayOfWeek.id, SUByte(m, muteState.value).toBytes()),
-                Attribute(
+                ))
+                add(Attribute(TimelineAttribute.MuteDayOfWeek.id, SUByte(m, muteState.value).toBytes()))
+                add(Attribute(
                     TimelineAttribute.LastUpdated.id,
                     SUInt(
                         m,
                         stateUpdated.instant.epochSeconds.toUInt(),
                         endianness = Endian.Little
                     ).toBytes()
-                ),
-            )
+                ))
+                if (!filterPattern.isNullOrBlank()) {
+                    add(Attribute(
+                        TimelineAttribute.FilterPattern.id,
+                        SFixedString(m, filterPattern.length, filterPattern).toBytes()
+                    ))
+                }
+            }
         )
         return entity.toBytes()
     }
@@ -156,6 +164,8 @@ fun DbWrite.asNotificationAppItem(): NotificationAppItem? {
             logger.e("mutedState is null")
             return null
         }
+        val filterPattern = item.attributes.get(TimelineAttribute.FilterPattern)
+            ?.asByteArray()?.decodeToString()
         val lastUpdated = timestamp.let { Instant.fromEpochSeconds(it.toLong()) }
 //        val lastUpdated = item.attributes.get(TimelineAttribute.LastUpdated)
 //            ?.getUIntAt(0, littleEndian = true)?.let { Instant.fromEpochSeconds(it.toLong()) }
@@ -173,6 +183,7 @@ fun DbWrite.asNotificationAppItem(): NotificationAppItem? {
             vibePatternName = null,
             colorName = null,
             iconCode = null,
+            filterPattern = filterPattern,
         )
     } catch (e: CancellationException) {
         throw e
